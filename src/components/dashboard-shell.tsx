@@ -70,7 +70,7 @@ export function DashboardShell({
         </div>
       </aside>
 
-      <main className="min-w-0 px-4 py-8 sm:px-8 lg:py-10">
+      <main className="hero-glow min-w-0 px-4 py-8 sm:px-8 lg:py-10">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
     </div>
@@ -89,14 +89,52 @@ export function StatCard({
   tone?: string;
 }) {
   return (
-    <div className="doc-frame flex items-center gap-4 rounded-xl p-5">
-      <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-lg", tone)}>
+    <div className="doc-frame flex items-start justify-between gap-4 rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/50">
+      <div className="min-w-0">
+        <dt className="truncate text-sm font-medium text-muted-foreground">{label}</dt>
+        <dd className="mt-2 font-display text-4xl font-semibold leading-none tracking-tight">
+          {value}
+        </dd>
+      </div>
+      <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", tone)}>
         {icon}
       </span>
-      <div className="min-w-0">
-        <dt className="truncate text-sm text-muted-foreground">{label}</dt>
-        <dd className="text-2xl font-semibold tracking-tight">{value}</dd>
-      </div>
     </div>
+  );
+}
+
+/** Navy greeting card at the top of a dashboard. */
+export function WelcomeBanner({
+  eyebrow,
+  title,
+  text,
+  action,
+}: {
+  eyebrow: string;
+  title: string;
+  text: string;
+  action?: ReactNode;
+}) {
+  return (
+    <section className="relative overflow-hidden rounded-2xl bg-primary px-6 py-8 text-primary-foreground sm:px-9">
+      <span
+        className="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full border border-gold/30"
+        aria-hidden="true"
+      />
+      <span
+        className="pointer-events-none absolute -right-4 -top-12 size-40 rounded-full border border-gold/20"
+        aria-hidden="true"
+      />
+      <div className="relative grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">{eyebrow}</p>
+          <h1 className="mt-2 text-balance font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            {title}
+          </h1>
+          <p className="mt-2 text-primary-foreground/70">{text}</p>
+        </div>
+        {action}
+      </div>
+    </section>
   );
 }

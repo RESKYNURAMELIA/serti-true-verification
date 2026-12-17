@@ -18,7 +18,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { DashboardShell, sideLink, StatCard } from "@/components/dashboard-shell";
+import { DashboardShell, sideLink, StatCard, WelcomeBanner } from "@/components/dashboard-shell";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -223,13 +223,13 @@ function AdminPage() {
     <div className="doc-frame mt-4 overflow-x-auto rounded-xl">
       <Table>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="h-12 px-5">Nomor</TableHead>
-            <TableHead className="h-12">Pemilik</TableHead>
-            <TableHead className="h-12">Program</TableHead>
-            <TableHead className="h-12">Terbit</TableHead>
-            <TableHead className="h-12">Status</TableHead>
-            <TableHead className="h-12 px-5 text-right">Aksi</TableHead>
+          <TableRow className="bg-muted/60 hover:bg-muted/60">
+            <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground px-5">Nomor</TableHead>
+            <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pemilik</TableHead>
+            <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Program</TableHead>
+            <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Terbit</TableHead>
+            <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</TableHead>
+            <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground px-5 text-right">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -315,8 +315,7 @@ function AdminPage() {
     </div>
   );
 
-  const titles: Record<View | "dashboard", string> = {
-    dashboard: "Dashboard",
+  const titles: Record<View, string> = {
     sertifikat: "Data Sertifikat",
     client: "Data Client",
     riwayat: "Riwayat Verifikasi",
@@ -346,16 +345,29 @@ function AdminPage() {
         </>
       }
     >
-      <p className="eyebrow">Administrator</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-        {titles[view ?? "dashboard"]}
-      </h1>
-
-      {!view ? (
+      {view ? (
         <>
-          <p className="mt-2 text-muted-foreground">
-            Selamat datang{fullName ? `, ${fullName}` : ""}. Berikut ringkasan sertifikat hari ini.
-          </p>
+          <p className="eyebrow">Administrator</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            {titles[view]}
+          </h1>
+        </>
+      ) : (
+        <>
+          <WelcomeBanner
+            eyebrow="Dashboard"
+            title={`Selamat datang${fullName ? `, ${fullName}` : ""}`}
+            text="Berikut ringkasan sertifikat yang Anda kelola."
+            action={
+              <Button
+                onClick={() => setAddOpen(true)}
+                className="h-11 bg-gold px-5 text-primary hover:bg-gold/90"
+              >
+                <Plus className="size-4" />
+                Tambah Sertifikat
+              </Button>
+            }
+          />
           <dl className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Total sertifikat" value={withStatus.length} icon={<Award className="size-5" />} />
             <StatCard
@@ -388,13 +400,10 @@ function AdminPage() {
               Lihat semua ({withStatus.length})
             </Link>
           </div>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            {searchInput}
-            {addButton}
-          </div>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">{searchInput}</div>
           {certificateTable}
         </>
-      ) : null}
+      )}
 
       {view === "sertifikat" ? (
         <>
@@ -431,10 +440,10 @@ function AdminPage() {
           <div className="doc-frame mt-8 overflow-x-auto rounded-xl">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-12 px-5">Nama</TableHead>
-                  <TableHead className="h-12">Email</TableHead>
-                  <TableHead className="h-12 px-5 text-right">Jumlah sertifikat</TableHead>
+                <TableRow className="bg-muted/60 hover:bg-muted/60">
+                  <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground px-5">Nama</TableHead>
+                  <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Email</TableHead>
+                  <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground px-5 text-right">Jumlah sertifikat</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -470,11 +479,11 @@ function AdminPage() {
           <div className="doc-frame mt-8 overflow-x-auto rounded-xl">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-12 px-5">Waktu</TableHead>
-                  <TableHead className="h-12">Nomor diperiksa</TableHead>
-                  <TableHead className="h-12">Oleh</TableHead>
-                  <TableHead className="h-12 px-5">Hasil</TableHead>
+                <TableRow className="bg-muted/60 hover:bg-muted/60">
+                  <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground px-5">Waktu</TableHead>
+                  <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Nomor diperiksa</TableHead>
+                  <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Oleh</TableHead>
+                  <TableHead className="h-11 text-xs font-semibold uppercase tracking-wider text-muted-foreground px-5">Hasil</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

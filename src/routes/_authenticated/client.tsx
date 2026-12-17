@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Award, BadgeCheck, CircleAlert, Copy, ExternalLink, LayoutDashboard, Search } from "lucide-react";
 import { toast } from "sonner";
 
-import { DashboardShell, sideLink, StatCard } from "@/components/dashboard-shell";
+import { DashboardShell, sideLink, StatCard, WelcomeBanner } from "@/components/dashboard-shell";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -69,13 +69,11 @@ function ClientPage() {
         </>
       }
     >
-      <p className="eyebrow">Dashboard Client</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-        {firstName ? `Halo, ${firstName}` : "Sertifikat Saya"}
-      </h1>
-      <p className="mt-2 text-muted-foreground">
-        Anda memiliki {mine.length} sertifikat, {active} di antaranya masih berlaku.
-      </p>
+      <WelcomeBanner
+        eyebrow="Dashboard Client"
+        title={firstName ? `Halo, ${firstName}` : "Sertifikat Saya"}
+        text={`Anda memiliki ${mine.length} sertifikat, ${active} di antaranya masih berlaku.`}
+      />
 
       <dl className="mt-8 grid gap-4 sm:grid-cols-3">
         <StatCard label="Total sertifikat" value={mine.length} icon={<Award className="size-5" />} />
@@ -93,7 +91,7 @@ function ClientPage() {
         />
       </dl>
 
-      <section className="doc-frame mt-6 rounded-xl p-6">
+      <section className="doc-frame mt-6 rounded-2xl border-t-2 border-t-gold p-6">
         <h2 className="text-lg font-semibold">Periksa sertifikat</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Masukkan nomor sertifikat mana pun untuk melihat keasliannya.
@@ -115,7 +113,7 @@ function ClientPage() {
             <li
               key={c.id}
               data-testid="client-cert"
-              className="doc-frame grid gap-4 rounded-xl p-5 transition-shadow md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+              className="doc-frame grid gap-4 rounded-2xl p-5 transition-all duration-200 hover:border-gold/50 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">

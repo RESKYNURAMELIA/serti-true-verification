@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { MailCheck } from "lucide-react";
+import { Check, MailCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { CertificateIllustration } from "@/components/certificate-illustration";
@@ -150,8 +150,8 @@ function AuthPage() {
   );
 
   return (
-    <main className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-12">
-      <section className="hidden rounded-2xl bg-primary p-10 text-primary-foreground [--logo-ring:var(--primary)] lg:block">
+    <main className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-14 lg:py-14">
+      <section className="hidden rounded-3xl bg-primary p-10 text-primary-foreground [--logo-ring:var(--primary)] lg:flex lg:flex-col lg:justify-center xl:p-12">
         <Wordmark />
         <h2 className="mt-8 text-balance font-display text-3xl font-semibold leading-tight">
           Satu tempat untuk menerbitkan dan memeriksa sertifikat.
@@ -159,11 +159,25 @@ function AuthPage() {
         <p className="mt-3 text-sm leading-relaxed text-primary-foreground/70">
           Admin mengelola sertifikat, client melihat sertifikat miliknya.
         </p>
-        <CertificateIllustration className="mt-10 pb-6" />
+        <ul className="mt-6 space-y-2.5 text-sm text-primary-foreground/85">
+          {[
+            "Terbitkan dan kelola sertifikat dari satu dashboard",
+            "Lihat sertifikat milik Anda kapan saja",
+            "Bagikan tautan verifikasi dengan mudah",
+          ].map((line) => (
+            <li key={line} className="flex items-center gap-2.5">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-primary">
+                <Check className="size-3" strokeWidth={3} />
+              </span>
+              {line}
+            </li>
+          ))}
+        </ul>
+        <CertificateIllustration className="mt-12 pb-6" />
       </section>
 
       <section className="mx-auto w-full max-w-md">
-        <div className="doc-frame rounded-2xl p-7 sm:p-8">
+        <div className="doc-frame rounded-2xl border-t-2 border-t-gold p-7 sm:p-9">
           {confirmSentTo ? (
             <div role="status">
               <MailCheck className="size-10 text-success" />

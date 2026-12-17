@@ -87,7 +87,8 @@ function VerifyPage() {
   const Icon = verdict.icon;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <main className="hero-glow min-h-[calc(100vh-4rem)]">
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <Link
         to="/"
         hash="verifikasi"
@@ -97,7 +98,7 @@ function VerifyPage() {
         Verifikasi nomor lain
       </Link>
 
-      <article className="doc-frame mt-6 overflow-hidden rounded-2xl">
+      <article className="doc-frame mt-6 overflow-hidden rounded-2xl border-t-2 border-t-gold motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500">
         <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-5 sm:px-10">
           <div className="flex min-w-0 items-center gap-3 text-primary">
             <SealMark className="size-9 shrink-0" />
@@ -111,12 +112,14 @@ function VerifyPage() {
 
         <div className="px-6 py-8 sm:px-10">
           <div
-            className={cn("flex items-start gap-4 rounded-xl border p-5", verdict.tone)}
+            className={cn("flex items-center gap-4 rounded-xl border p-5 sm:p-6", verdict.tone)}
             role="status"
             data-testid="verdict"
             data-status={status}
           >
-            <Icon className="mt-0.5 size-9 shrink-0" />
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-card shadow-document">
+              <Icon className="size-7" />
+            </span>
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-semibold leading-tight">{verdict.title}</h1>
               <p className="mt-1.5 text-sm text-foreground/80">{verdict.text}</p>
@@ -153,7 +156,13 @@ function VerifyPage() {
             </Button>
           </div>
         </div>
+
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/60 px-6 py-4 text-xs text-muted-foreground sm:px-10">
+          <span>Diperiksa pada {formatDate(todayISO())}</span>
+          <span className="font-mono">verisert · {code}</span>
+        </footer>
       </article>
+      </div>
     </main>
   );
 }
