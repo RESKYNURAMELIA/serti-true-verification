@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Ban, CircleHelp, Clock, ShieldCheck, type LucideIcon } from "lucide-react";
 
 import { RouteError, RouteNotFound } from "@/components/route-states";
+import { SealMark } from "@/components/logo";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   APP_NAME,
@@ -63,15 +65,15 @@ const VERDICT: Record<
     icon: CircleHelp,
     title: "Sertifikat tidak ditemukan",
     text: "Nomor ini tidak terdaftar di sistem. Periksa kembali penulisannya atau hubungi penerbit.",
-    tone: "border-border bg-muted text-foreground",
+    tone: "border-destructive/30 bg-destructive/10 text-destructive",
   },
 };
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-1 border-b border-border py-3 last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
+    <div className="grid gap-1 border-b border-border py-3.5 last:border-b-0 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words text-sm font-medium">{children}</dd>
+      <dd className="min-w-0 break-words text-sm font-semibold">{children}</dd>
     </div>
   );
 }
@@ -85,59 +87,73 @@ function VerifyPage() {
   const Icon = verdict.icon;
 
   return (
-    <main className="paper-grid min-h-[calc(100vh-4rem)]">
-      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Verifikasi nomor lain
-        </Link>
+    <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <Link
+        to="/"
+        hash="verifikasi"
+        className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <ArrowLeft className="size-4" />
+        Verifikasi nomor lain
+      </Link>
 
-        <article className="doc-frame mt-6 rounded-sm bg-card p-6 shadow-document sm:p-10">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Hasil verifikasi
-          </p>
-          <p className="mt-2 break-all font-mono text-lg">{code}</p>
+      <article className="doc-frame mt-6 overflow-hidden rounded-2xl">
+        <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-5 sm:px-10">
+          <div className="flex min-w-0 items-center gap-3 text-primary">
+            <SealMark className="size-9 shrink-0" />
+            <div className="min-w-0">
+              <p className="eyebrow">Hasil Verifikasi</p>
+              <p className="truncate text-sm text-muted-foreground">Dokumen verifikasi resmi VeriSert</p>
+            </div>
+          </div>
+          <StatusBadge status={status} />
+        </header>
 
+        <div className="px-6 py-8 sm:px-10">
           <div
-            className={cn("mt-6 flex items-start gap-4 rounded-lg border p-5", verdict.tone)}
+            className={cn("flex items-start gap-4 rounded-xl border p-5", verdict.tone)}
             role="status"
             data-testid="verdict"
             data-status={status}
           >
-            <Icon className="mt-0.5 size-8 shrink-0" />
+            <Icon className="mt-0.5 size-9 shrink-0" />
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-semibold leading-tight">{verdict.title}</h1>
-              <p className="mt-1 text-sm text-foreground/80">{verdict.text}</p>
+              <p className="mt-1.5 text-sm text-foreground/80">{verdict.text}</p>
             </div>
           </div>
 
-          {certificate ? (
-            <dl className="mt-6">
-              <Row label="Nama pemilik">{certificate.holder_name}</Row>
-              <Row label="Program / sertifikat">{certificate.title}</Row>
-              <Row label="Penerbit">{certificate.issuer}</Row>
-              <Row label="Tanggal terbit">{formatDate(certificate.issued_at)}</Row>
-              <Row label="Berlaku sampai">
-                {certificate.expires_at
-                  ? formatDate(certificate.expires_at)
-                  : "Tanpa batas waktu"}
-              </Row>
-              {certificate.revoked && certificate.revoked_reason ? (
-                <Row label="Alasan pencabutan">{certificate.revoked_reason}</Row>
-              ) : null}
-            </dl>
-          ) : null}
+          <dl className="mt-6">
+            <Row label="Nomor sertifikat">
+              <span className="break-all font-mono font-medium">{code}</span>
+            </Row>
+            {certificate ? (
+              <>
+                <Row label="Nama pemilik">{certificate.holder_name}</Row>
+                <Row label="Nama pelatihan">{certificate.title}</Row>
+                <Row label="Lembaga penerbit">{certificate.issuer}</Row>
+                <Row label="Tanggal terbit">{formatDate(certificate.issued_at)}</Row>
+                <Row label="Tanggal kedaluwarsa">
+                  {certificate.expires_at
+                    ? formatDate(certificate.expires_at)
+                    : "Tanpa batas waktu"}
+                </Row>
+                {certificate.revoked && certificate.revoked_reason ? (
+                  <Row label="Alasan pencabutan">{certificate.revoked_reason}</Row>
+                ) : null}
+              </>
+            ) : null}
+          </dl>
 
           <div className="mt-8">
             <Button asChild variant="outline">
-              <Link to="/">Periksa sertifikat lain</Link>
+              <Link to="/" hash="verifikasi">
+                Periksa sertifikat lain
+              </Link>
             </Button>
           </div>
-        </article>
-      </div>
+        </div>
+      </article>
     </main>
   );
 }

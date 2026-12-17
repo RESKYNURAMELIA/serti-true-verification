@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as TentangRouteImport } from './routes/tentang'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedClientRouteImport } from './routes/_authenticated/client'
 import { Route as VerifikasiKodeRouteImport } from './routes/verifikasi.$kode'
@@ -28,6 +29,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TentangRoute = TentangRouteImport.update({
+  id: '/tentang',
+  path: '/tentang',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -49,6 +55,7 @@ const VerifikasiKodeRoute = VerifikasiKodeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/tentang': typeof TentangRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/client': typeof AuthenticatedClientRoute
   '/verifikasi/$kode': typeof VerifikasiKodeRoute
@@ -56,6 +63,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/tentang': typeof TentangRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/client': typeof AuthenticatedClientRoute
   '/verifikasi/$kode': typeof VerifikasiKodeRoute
@@ -65,20 +73,23 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/tentang': typeof TentangRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/client': typeof AuthenticatedClientRoute
   '/verifikasi/$kode': typeof VerifikasiKodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/admin' | '/client' | '/verifikasi/$kode'
+  fullPaths:
+    '/' | '/auth' | '/tentang' | '/admin' | '/client' | '/verifikasi/$kode'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/admin' | '/client' | '/verifikasi/$kode'
+  to: '/' | '/auth' | '/tentang' | '/admin' | '/client' | '/verifikasi/$kode'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/tentang'
     | '/_authenticated/admin'
     | '/_authenticated/client'
     | '/verifikasi/$kode'
@@ -88,6 +99,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  TentangRoute: typeof TentangRoute
   VerifikasiKodeRoute: typeof VerifikasiKodeRoute
 }
 
@@ -112,6 +124,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tentang': {
+      id: '/tentang'
+      path: '/tentang'
+      fullPath: '/tentang'
+      preLoaderRoute: typeof TentangRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -155,6 +174,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  TentangRoute: TentangRoute,
   VerifikasiKodeRoute: VerifikasiKodeRoute,
 }
 export const routeTree = rootRouteImport

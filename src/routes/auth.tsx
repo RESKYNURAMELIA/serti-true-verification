@@ -1,17 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { MailCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { CertificateIllustration } from "@/components/certificate-illustration";
+import { Wordmark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { dashboardPath, useAuth } from "@/hooks/use-auth";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { APP_NAME } from "@/lib/certificates";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (s: Record<string, unknown>): { mode?: "daftar" } =>
+    s["mode"] === "daftar" ? { mode: "daftar" } : {},
   head: () => ({
     meta: [
       { title: `Masuk atau Daftar — ${APP_NAME}` },
@@ -46,7 +49,7 @@ function GoogleButton({ onError }: { onError: (message: string) => void }) {
       }}
       // Google's brand rules fix these colors (light theme).
       style={{ backgroundColor: "#FFFFFF", borderColor: "#747775", color: "#1F1F1F" }}
-      className="flex h-10 w-full items-center justify-center rounded-md border pl-3 pr-3 text-sm font-medium leading-5 disabled:opacity-60"
+      className="flex h-11 w-full items-center justify-center rounded-lg border pl-3 pr-3 text-sm font-medium leading-5 transition-shadow hover:shadow-document focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
     >
       <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" className="mr-2.5 shrink-0">
         <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
@@ -61,6 +64,7 @@ function GoogleButton({ onError }: { onError: (message: string) => void }) {
 
 function AuthPage() {
   const { ready, user, role } = useAuth();
+  const isSignUp = Route.useSearch().mode === "daftar";
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -123,16 +127,43 @@ function AuthPage() {
         autoComplete="email"
         required
         maxLength={255}
+        className="h-11"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
     </div>
   );
 
+  const passwordField = (
+    <div className="space-y-2">
+      <Label htmlFor="sandi">{isSignUp ? "Kata sandi (minimal 8 karakter)" : "Kata sandi"}</Label>
+      <Input
+        id="sandi"
+        type="password"
+        autoComplete={isSignUp ? "new-password" : "current-password"}
+        required
+        className="h-11"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+    </div>
+  );
+
   return (
-    <main className="paper-grid min-h-[calc(100vh-4rem)]">
-      <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-        <section className="doc-frame rounded-sm bg-card p-8 shadow-document">
+    <main className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-12">
+      <section className="hidden rounded-2xl bg-primary p-10 text-primary-foreground [--logo-ring:var(--primary)] lg:block">
+        <Wordmark />
+        <h2 className="mt-8 text-balance font-display text-3xl font-semibold leading-tight">
+          Satu tempat untuk menerbitkan dan memeriksa sertifikat.
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-primary-foreground/70">
+          Admin mengelola sertifikat, client melihat sertifikat miliknya.
+        </p>
+        <CertificateIllustration className="mt-10 pb-6" />
+      </section>
+
+      <section className="mx-auto w-full max-w-md">
+        <div className="doc-frame rounded-2xl p-7 sm:p-8">
           {confirmSentTo ? (
             <div role="status">
               <MailCheck className="size-10 text-success" />
@@ -143,79 +174,59 @@ function AuthPage() {
                 Kami mengirim tautan konfirmasi ke <strong>{confirmSentTo}</strong>. Buka tautan
                 itu untuk mengaktifkan akun, lalu masuk di sini.
               </p>
-              <Button variant="outline" className="mt-6" onClick={() => setConfirmSentTo(null)}>
-                Kembali ke halaman masuk
+              <Button asChild variant="outline" className="mt-6">
+                <Link to="/auth" onClick={() => setConfirmSentTo(null)}>
+                  Kembali ke halaman masuk
+                </Link>
               </Button>
             </div>
           ) : (
             <>
-              <h1 className="font-display text-3xl font-semibold tracking-tight">
-                Masuk ke {APP_NAME}
+              <p className="eyebrow">{isSignUp ? "Daftar" : "Masuk"}</p>
+              <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
+                {isSignUp ? "Buat akun baru" : "Selamat datang kembali"}
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                Admin mengelola sertifikat, client melihat sertifikat miliknya.
+                {isSignUp
+                  ? "Isi data berikut untuk mulai menggunakan VeriSert."
+                  : "Masuk untuk membuka dashboard Anda."}
               </p>
 
-              <Tabs defaultValue="masuk" className="mt-6" onValueChange={() => setError(null)}>
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="masuk">Masuk</TabsTrigger>
-                  <TabsTrigger value="daftar">Daftar</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="masuk">
-                  <form onSubmit={onSignIn} className="mt-4 space-y-4">
-                    {emailField("email-masuk")}
-                    <div className="space-y-2">
-                      <Label htmlFor="sandi-masuk">Kata sandi</Label>
-                      <Input
-                        id="sandi-masuk"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                      />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={busy}>
-                      Masuk
-                    </Button>
-                  </form>
-                </TabsContent>
-
-                <TabsContent value="daftar">
-                  <form onSubmit={onSignUp} className="mt-4 space-y-4" noValidate>
-                    <div className="space-y-2">
-                      <Label htmlFor="nama">Nama lengkap</Label>
-                      <Input
-                        id="nama"
-                        autoComplete="name"
-                        required
-                        maxLength={120}
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                      />
-                    </div>
-                    {emailField("email-daftar")}
-                    <div className="space-y-2">
-                      <Label htmlFor="sandi-daftar">Kata sandi (minimal 8 karakter)</Label>
-                      <Input
-                        id="sandi-daftar"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                      />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={busy}>
-                      Buat akun
-                    </Button>
-                  </form>
-                </TabsContent>
-              </Tabs>
+              {isSignUp ? (
+                <form onSubmit={onSignUp} className="mt-6 space-y-4" noValidate>
+                  <div className="space-y-2">
+                    <Label htmlFor="nama">Nama lengkap</Label>
+                    <Input
+                      id="nama"
+                      autoComplete="name"
+                      required
+                      maxLength={120}
+                      className="h-11"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                    />
+                  </div>
+                  {emailField("email")}
+                  {passwordField}
+                  <Button type="submit" size="lg" className="h-11 w-full" disabled={busy}>
+                    Buat akun
+                  </Button>
+                </form>
+              ) : (
+                <form onSubmit={onSignIn} className="mt-6 space-y-4">
+                  {emailField("email")}
+                  {passwordField}
+                  <Button type="submit" size="lg" className="h-11 w-full" disabled={busy}>
+                    Masuk
+                  </Button>
+                </form>
+              )}
 
               {error ? (
-                <p role="alert" className="mt-4 text-sm text-destructive">
+                <p
+                  role="alert"
+                  className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
                   {error}
                 </p>
               ) : null}
@@ -226,13 +237,25 @@ function AuthPage() {
                 <span className="h-px flex-1 bg-border" />
               </div>
               <GoogleButton onError={setError} />
+
+              <p className="mt-6 text-center text-sm text-muted-foreground">
+                {isSignUp ? "Sudah punya akun? " : "Belum punya akun? "}
+                <Link
+                  to="/auth"
+                  search={isSignUp ? {} : { mode: "daftar" }}
+                  onClick={() => setError(null)}
+                  className="rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {isSignUp ? "Masuk" : "Daftar"}
+                </Link>
+              </p>
             </>
           )}
-        </section>
+        </div>
         <p className="mt-4 text-center text-xs text-muted-foreground">
           Akun pertama yang terdaftar otomatis menjadi admin; akun berikutnya menjadi client.
         </p>
-      </div>
+      </section>
     </main>
   );
 }

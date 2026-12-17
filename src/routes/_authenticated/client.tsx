@@ -1,11 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Copy, ExternalLink } from "lucide-react";
+import { Award, BadgeCheck, CircleAlert, Copy, ExternalLink, LayoutDashboard, Search } from "lucide-react";
 import { toast } from "sonner";
 
+import { DashboardShell, sideLink, StatCard } from "@/components/dashboard-shell";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import { VerifyForm } from "@/components/verify-form";
 import { useAuth } from "@/hooks/use-auth";
 import { APP_NAME, formatDate, getStatus, todayISO } from "@/lib/certificates";
 import { myCertificatesQuery } from "@/lib/queries";
@@ -52,52 +54,84 @@ function ClientPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        Dasbor client
-      </p>
-      <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">
+    <DashboardShell
+      roleLabel="Client"
+      nav={
+        <>
+          <Link to="/client" className={sideLink(true)}>
+            <LayoutDashboard className="size-4" />
+            Dashboard
+          </Link>
+          <Link to="/" hash="verifikasi" className={sideLink(false)}>
+            <Search className="size-4" />
+            Halaman Verifikasi
+          </Link>
+        </>
+      }
+    >
+      <p className="eyebrow">Dashboard Client</p>
+      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
         {firstName ? `Halo, ${firstName}` : "Sertifikat Saya"}
       </h1>
       <p className="mt-2 text-muted-foreground">
         Anda memiliki {mine.length} sertifikat, {active} di antaranya masih berlaku.
       </p>
 
+      <dl className="mt-8 grid gap-4 sm:grid-cols-3">
+        <StatCard label="Total sertifikat" value={mine.length} icon={<Award className="size-5" />} />
+        <StatCard
+          label="Masih berlaku"
+          value={active}
+          icon={<BadgeCheck className="size-5" />}
+          tone="bg-success/10 text-success"
+        />
+        <StatCard
+          label="Kedaluwarsa / dicabut"
+          value={mine.length - active}
+          icon={<CircleAlert className="size-5" />}
+          tone="bg-warning/15 text-warning-foreground"
+        />
+      </dl>
+
+      <section className="doc-frame mt-6 rounded-xl p-6">
+        <h2 className="text-lg font-semibold">Periksa sertifikat</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Masukkan nomor sertifikat mana pun untuk melihat keasliannya.
+        </p>
+        <div className="mt-4 max-w-xl">
+          <VerifyForm />
+        </div>
+      </section>
+
+      <h2 className="mt-10 text-lg font-semibold">Sertifikat saya</h2>
       {mine.length === 0 ? (
-        <p className="mt-10 rounded-lg border border-dashed border-border p-10 text-center text-muted-foreground">
+        <p className="mt-4 rounded-xl border border-dashed border-border bg-card p-10 text-center text-muted-foreground">
           Belum ada sertifikat atas nama akun Anda. Sertifikat akan muncul di sini setelah admin
           menerbitkannya untuk akun Anda.
         </p>
       ) : (
-        <ul className="mt-8 grid gap-5 md:grid-cols-2">
+        <ul className="mt-4 space-y-3">
           {mine.map((c) => (
             <li
               key={c.id}
               data-testid="client-cert"
-              className="doc-frame flex flex-col rounded-sm bg-card p-7 shadow-document"
+              className="doc-frame grid gap-4 rounded-xl p-5 transition-shadow md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
             >
-              <div className="flex items-start justify-between gap-3">
-                <p className="font-mono text-sm text-muted-foreground">{c.code}</p>
-                <StatusBadge status={getStatus(c, today)} />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="font-mono text-sm text-muted-foreground">{c.code}</p>
+                  <StatusBadge status={getStatus(c, today)} />
+                </div>
+                <h3 className="mt-2 text-lg font-semibold leading-snug">{c.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {c.issuer} · Terbit {formatDate(c.issued_at)} ·{" "}
+                  {c.expires_at ? `Berlaku sampai ${formatDate(c.expires_at)}` : "Tanpa batas waktu"}
+                </p>
+                {c.revoked && c.revoked_reason ? (
+                  <p className="mt-2 text-sm text-destructive">Dicabut: {c.revoked_reason}</p>
+                ) : null}
               </div>
-              <h2 className="mt-3 font-display text-2xl font-semibold leading-tight">{c.title}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{c.issuer}</p>
-              <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">Terbit</dt>
-                  <dd className="font-medium">{formatDate(c.issued_at)}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Berlaku sampai</dt>
-                  <dd className="font-medium">
-                    {c.expires_at ? formatDate(c.expires_at) : "Tanpa batas waktu"}
-                  </dd>
-                </div>
-              </dl>
-              {c.revoked && c.revoked_reason ? (
-                <p className="mt-4 text-sm text-destructive">Dicabut: {c.revoked_reason}</p>
-              ) : null}
-              <div className="mt-6 flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button asChild size="sm">
                   <Link to="/verifikasi/$kode" params={{ kode: c.code }}>
                     <ExternalLink className="size-4" />
@@ -113,6 +147,6 @@ function ClientPage() {
           ))}
         </ul>
       )}
-    </main>
+    </DashboardShell>
   );
 }

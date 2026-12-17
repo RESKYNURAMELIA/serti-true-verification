@@ -1,10 +1,24 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { Ban, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import {
+  Award,
+  BadgeCheck,
+  Ban,
+  Clock,
+  FileText,
+  History,
+  LayoutDashboard,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { DashboardShell, sideLink, StatCard } from "@/components/dashboard-shell";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -43,7 +57,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   APP_NAME,
@@ -58,12 +72,19 @@ import { certificatesQuery, logsQuery, profilesQuery } from "@/lib/queries";
 
 const STATUS_FILTERS = ["semua", "valid", "expired", "revoked"];
 const NO_ACCOUNT = "none";
+const VIEWS = ["sertifikat", "client", "riwayat"] as const;
+type View = (typeof VIEWS)[number];
+const RECENT_COUNT = 5;
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  validateSearch: (search: Record<string, unknown>): { q?: string; status?: string } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { q?: string; status?: string; view?: View } => {
     const q = search["q"];
     const status = search["status"];
+    const view = VIEWS.find((v) => v === search["view"]);
     return {
+      ...(view ? { view } : {}),
       ...(typeof q === "string" && q ? { q } : {}),
       ...(typeof status === "string" && status ? { status } : {}),
     };
@@ -136,6 +157,10 @@ function AdminPage() {
   const navigate = Route.useNavigate();
   const { data: certificates } = useSuspenseQuery(certificatesQuery);
   const { data: logs } = useSuspenseQuery(logsQuery);
+  const { data: profiles } = useSuspenseQuery(profilesQuery);
+  const { userId } = Route.useRouteContext();
+  const { fullName } = useAuth();
+  const view = search.view;
   const { setRevoked, remove } = useCertificateActions();
 
   const [addOpen, setAddOpen] = useState(false);
@@ -152,6 +177,7 @@ function AdminPage() {
       to: ".",
       replace: true,
       search: () => ({
+        ...(view ? { view } : {}),
         ...(nextQ ? { q: nextQ } : {}),
         ...(nextStatus !== "semua" ? { status: nextStatus } : {}),
       }),
@@ -170,61 +196,215 @@ function AdminPage() {
   );
   const count = (s: string) => withStatus.filter((r) => r.status === s).length;
 
-  const stats = [
-    { label: "Total sertifikat", value: withStatus.length },
-    { label: "Berlaku", value: count("valid") },
-    { label: "Kedaluwarsa", value: count("expired") },
-    { label: "Dicabut", value: count("revoked") },
-    { label: "Total verifikasi", value: logs.total },
-  ];
+  const clients = profiles.filter((p) => p.id !== userId);
+  const shown = view === "sertifikat" || needle ? rows : rows.slice(0, RECENT_COUNT);
+
+  const searchInput = (
+    <div className="relative min-w-0 flex-1">
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        aria-label="Cari sertifikat"
+        placeholder="Cari nomor, nama, atau program"
+        value={q}
+        onChange={(e) => setFilters(e.target.value, status)}
+        className="h-10 bg-card pl-9"
+      />
+    </div>
+  );
+
+  const addButton = (
+    <Button onClick={() => setAddOpen(true)} className="h-10 shrink-0">
+      <Plus className="size-4" />
+      Tambah Sertifikat
+    </Button>
+  );
+
+  const certificateTable = (
+    <div className="doc-frame mt-4 overflow-x-auto rounded-xl">
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-12 px-5">Nomor</TableHead>
+            <TableHead className="h-12">Pemilik</TableHead>
+            <TableHead className="h-12">Program</TableHead>
+            <TableHead className="h-12">Terbit</TableHead>
+            <TableHead className="h-12">Status</TableHead>
+            <TableHead className="h-12 px-5 text-right">Aksi</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {shown.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
+                Tidak ada sertifikat yang cocok.
+              </TableCell>
+            </TableRow>
+          ) : (
+            shown.map(({ cert, status: s }) => (
+              <TableRow key={cert.id} data-testid="cert-row">
+                <TableCell className="px-5 py-4">
+                  <Link
+                    to="/verifikasi/$kode"
+                    params={{ kode: cert.code }}
+                    className="whitespace-nowrap rounded-sm font-mono text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {cert.code}
+                  </Link>
+                </TableCell>
+                <TableCell className="whitespace-nowrap py-4 font-medium">
+                  {cert.holder_name}
+                  {cert.holder_id ? null : (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      Tanpa akun
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="min-w-56 py-4">
+                  {cert.title}
+                  <span className="block text-xs text-muted-foreground">{cert.issuer}</span>
+                </TableCell>
+                <TableCell className="whitespace-nowrap py-4">{formatDate(cert.issued_at)}</TableCell>
+                <TableCell className="py-4">
+                  <StatusBadge status={s} />
+                </TableCell>
+                <TableCell className="px-5 py-4">
+                  <div className="flex justify-end gap-1">
+                    {cert.revoked ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setRevoked.mutate(
+                            { id: cert.id, revoked: false, reason: null },
+                            { onSuccess: () => toast.success(`${cert.code} dipulihkan`) },
+                          )
+                        }
+                      >
+                        <RotateCcw className="size-4" />
+                        Pulihkan
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setReason("");
+                          setToRevoke(cert);
+                        }}
+                      >
+                        <Ban className="size-4" />
+                        Cabut
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      aria-label={`Hapus ${cert.code}`}
+                      onClick={() => setToDelete(cert)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+
+  const titles: Record<View | "dashboard", string> = {
+    dashboard: "Dashboard",
+    sertifikat: "Data Sertifikat",
+    client: "Data Client",
+    riwayat: "Riwayat Verifikasi",
+  };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
-        <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Dasbor admin
+    <DashboardShell
+      roleLabel="Administrator"
+      nav={
+        <>
+          <Link to="/admin" className={sideLink(!view)}>
+            <LayoutDashboard className="size-4" />
+            Dashboard
+          </Link>
+          <Link to="/admin" search={{ view: "sertifikat" }} className={sideLink(view === "sertifikat")}>
+            <FileText className="size-4" />
+            Data Sertifikat
+          </Link>
+          <Link to="/admin" search={{ view: "client" }} className={sideLink(view === "client")}>
+            <Users className="size-4" />
+            Data Client
+          </Link>
+          <Link to="/admin" search={{ view: "riwayat" }} className={sideLink(view === "riwayat")}>
+            <History className="size-4" />
+            Riwayat Verifikasi
+          </Link>
+        </>
+      }
+    >
+      <p className="eyebrow">Administrator</p>
+      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+        {titles[view ?? "dashboard"]}
+      </h1>
+
+      {!view ? (
+        <>
+          <p className="mt-2 text-muted-foreground">
+            Selamat datang{fullName ? `, ${fullName}` : ""}. Berikut ringkasan sertifikat hari ini.
           </p>
-          <h1 className="mt-2 truncate font-display text-4xl font-semibold tracking-tight">
-            Kelola sertifikat
-          </h1>
-        </div>
-        <Button onClick={() => setAddOpen(true)} className="shrink-0">
-          <Plus className="size-4" />
-          <span className="hidden sm:inline">Terbitkan sertifikat</span>
-          <span className="sm:hidden">Terbitkan</span>
-        </Button>
-      </div>
+          <dl className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Total sertifikat" value={withStatus.length} icon={<Award className="size-5" />} />
+            <StatCard
+              label="Berlaku"
+              value={count("valid")}
+              icon={<BadgeCheck className="size-5" />}
+              tone="bg-success/10 text-success"
+            />
+            <StatCard
+              label="Kedaluwarsa"
+              value={count("expired")}
+              icon={<Clock className="size-5" />}
+              tone="bg-warning/15 text-warning-foreground"
+            />
+            <StatCard
+              label="Dicabut"
+              value={count("revoked")}
+              icon={<Ban className="size-5" />}
+              tone="bg-destructive/10 text-destructive"
+            />
+          </dl>
 
-      <dl className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-5">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-lg border border-border bg-card p-4">
-            <dt className="text-xs text-muted-foreground">{s.label}</dt>
-            <dd className="mt-1 font-display text-3xl font-semibold">{s.value}</dd>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-lg font-semibold">Sertifikat terbaru</h2>
+            <Link
+              to="/admin"
+              search={{ view: "sertifikat" }}
+              className="rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Lihat semua ({withStatus.length})
+            </Link>
           </div>
-        ))}
-      </dl>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            {searchInput}
+            {addButton}
+          </div>
+          {certificateTable}
+        </>
+      ) : null}
 
-      <Tabs defaultValue="sertifikat" className="mt-8">
-        <TabsList>
-          <TabsTrigger value="sertifikat">Sertifikat</TabsTrigger>
-          <TabsTrigger value="riwayat">Riwayat verifikasi</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="sertifikat" className="mt-4">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                aria-label="Cari sertifikat"
-                placeholder="Cari nomor, nama, atau program"
-                value={q}
-                onChange={(e) => setFilters(e.target.value, status)}
-                className="bg-card pl-9"
-              />
-            </div>
+      {view === "sertifikat" ? (
+        <>
+          <p className="mt-2 text-muted-foreground">
+            Terbitkan, cabut, pulihkan, atau hapus sertifikat.
+          </p>
+          <div className="mt-8 flex flex-col gap-2 sm:flex-row">
+            {searchInput}
             <Select value={status} onValueChange={(v) => setFilters(q, v)}>
-              <SelectTrigger className="bg-card sm:w-48" aria-label="Saring status">
+              <SelectTrigger className="h-10 bg-card sm:w-48" aria-label="Saring status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -234,96 +414,43 @@ function AdminPage() {
                 <SelectItem value="revoked">Dicabut</SelectItem>
               </SelectContent>
             </Select>
+            {addButton}
           </div>
+          {certificateTable}
+          <p className="mt-3 text-sm text-muted-foreground">
+            Menampilkan {rows.length} dari {withStatus.length} sertifikat
+          </p>
+        </>
+      ) : null}
 
-          <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-card">
+      {view === "client" ? (
+        <>
+          <p className="mt-2 text-muted-foreground">
+            {clients.length} akun client terdaftar.
+          </p>
+          <div className="doc-frame mt-8 overflow-x-auto rounded-xl">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Nomor</TableHead>
-                  <TableHead>Pemilik</TableHead>
-                  <TableHead>Program</TableHead>
-                  <TableHead>Terbit</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="h-12 px-5">Nama</TableHead>
+                  <TableHead className="h-12">Email</TableHead>
+                  <TableHead className="h-12 px-5 text-right">Jumlah sertifikat</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.length === 0 ? (
+                {clients.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                      Tidak ada sertifikat yang cocok.
+                    <TableCell colSpan={3} className="py-12 text-center text-muted-foreground">
+                      Belum ada client yang mendaftar.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  rows.map(({ cert, status: s }) => (
-                    <TableRow key={cert.id} data-testid="cert-row">
-                      <TableCell>
-                        <Link
-                          to="/verifikasi/$kode"
-                          params={{ kode: cert.code }}
-                          className="whitespace-nowrap font-mono text-sm underline-offset-4 hover:underline"
-                        >
-                          {cert.code}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap font-medium">
-                        {cert.holder_name}
-                        {cert.holder_id ? null : (
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            Tanpa akun
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="min-w-56">
-                        {cert.title}
-                        <span className="block text-xs text-muted-foreground">{cert.issuer}</span>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {formatDate(cert.issued_at)}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={s} />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-1">
-                          {cert.revoked ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                setRevoked.mutate(
-                                  { id: cert.id, revoked: false, reason: null },
-                                  { onSuccess: () => toast.success(`${cert.code} dipulihkan`) },
-                                )
-                              }
-                            >
-                              <RotateCcw className="size-4" />
-                              Pulihkan
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setReason("");
-                                setToRevoke(cert);
-                              }}
-                            >
-                              <Ban className="size-4" />
-                              Cabut
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            aria-label={`Hapus ${cert.code}`}
-                            onClick={() => setToDelete(cert)}
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </div>
+                  clients.map((p) => (
+                    <TableRow key={p.id} data-testid="client-row">
+                      <TableCell className="px-5 py-4 font-medium">{p.full_name}</TableCell>
+                      <TableCell className="py-4 text-muted-foreground">{p.email}</TableCell>
+                      <TableCell className="px-5 py-4 text-right">
+                        {certificates.filter((c) => c.holder_id === p.id).length}
                       </TableCell>
                     </TableRow>
                   ))
@@ -331,31 +458,34 @@ function AdminPage() {
               </TableBody>
             </Table>
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Menampilkan {rows.length} dari {withStatus.length} sertifikat
-          </p>
-        </TabsContent>
+        </>
+      ) : null}
 
-        <TabsContent value="riwayat" className="mt-4">
-          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+      {view === "riwayat" ? (
+        <>
+          <p className="mt-2 text-muted-foreground">
+            {logs.total} pemeriksaan tercatat
+            {logs.total > logs.rows.length ? `, menampilkan ${logs.rows.length} terbaru` : ""}.
+          </p>
+          <div className="doc-frame mt-8 overflow-x-auto rounded-xl">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Waktu</TableHead>
-                  <TableHead>Nomor diperiksa</TableHead>
-                  <TableHead>Oleh</TableHead>
-                  <TableHead>Hasil</TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="h-12 px-5">Waktu</TableHead>
+                  <TableHead className="h-12">Nomor diperiksa</TableHead>
+                  <TableHead className="h-12">Oleh</TableHead>
+                  <TableHead className="h-12 px-5">Hasil</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {logs.rows.map((log) => (
                   <TableRow key={log.id} data-testid="log-row">
-                    <TableCell className="whitespace-nowrap">
+                    <TableCell className="whitespace-nowrap px-5 py-4">
                       {formatDateTime(log.created_at)}
                     </TableCell>
-                    <TableCell className="font-mono text-sm">{log.code}</TableCell>
-                    <TableCell className="whitespace-nowrap">{log.verified_by}</TableCell>
-                    <TableCell>
+                    <TableCell className="py-4 font-mono text-sm">{log.code}</TableCell>
+                    <TableCell className="whitespace-nowrap py-4">{log.verified_by}</TableCell>
+                    <TableCell className="px-5 py-4">
                       <StatusBadge status={toVerifyStatus(log.result)} />
                     </TableCell>
                   </TableRow>
@@ -363,13 +493,8 @@ function AdminPage() {
               </TableBody>
             </Table>
           </div>
-          {logs.total > logs.rows.length ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Menampilkan {logs.rows.length} verifikasi terbaru dari {logs.total}.
-            </p>
-          ) : null}
-        </TabsContent>
-      </Tabs>
+        </>
+      ) : null}
 
       <AddDialog open={addOpen} onOpenChange={setAddOpen} />
 
@@ -442,7 +567,7 @@ function AdminPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </main>
+    </DashboardShell>
   );
 }
 
@@ -518,7 +643,7 @@ function AddDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Terbitkan sertifikat baru</DialogTitle>
+          <DialogTitle>Tambah sertifikat baru</DialogTitle>
           <DialogDescription>Nomor sertifikat dibuat otomatis oleh sistem.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>

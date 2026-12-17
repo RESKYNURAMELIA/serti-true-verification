@@ -1,65 +1,86 @@
-import { Link } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { LayoutDashboard, LogOut } from "lucide-react";
 
-import { SealMark } from "@/components/logo";
+import { Wordmark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { dashboardPath, useAuth } from "@/hooks/use-auth";
-import { APP_NAME } from "@/lib/certificates";
 
 const navLink =
-  "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
+  "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** Dashboards bring their own sidebar, so the public navbar and footer stay out of them. */
+export function useIsDashboard(): boolean {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return pathname.startsWith("/admin") || pathname.startsWith("/client");
+}
+
+function NavLinks() {
+  return (
+    <>
+      <Link
+        to="/"
+        className={navLink}
+        activeProps={{ className: "text-foreground" }}
+        activeOptions={{ exact: true, includeHash: false }}
+      >
+        Beranda
+      </Link>
+      <Link to="/" hash="verifikasi" className={navLink}>
+        Verifikasi
+      </Link>
+      <Link to="/tentang" className={navLink} activeProps={{ className: "text-foreground" }}>
+        Tentang
+      </Link>
+    </>
+  );
+}
 
 export function SiteHeader() {
-  const { user, ready, role, fullName, signOut } = useAuth();
+  const { user, ready, role, signOut } = useAuth();
+  if (useIsDashboard()) return null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link to="/" className="flex min-w-0 items-center gap-2.5">
-          <SealMark className="size-8 shrink-0 text-primary" />
-          <span className="truncate font-display text-xl font-semibold tracking-tight">
-            {APP_NAME}
-          </span>
+        <Link to="/" className="min-w-0 rounded-md text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" aria-label="VeriSert, ke beranda">
+          <Wordmark />
         </Link>
 
-        <nav className="flex shrink-0 items-center gap-1" aria-label="Navigasi utama">
-          <Link
-            to="/"
-            className={navLink}
-            activeProps={{ className: "text-foreground" }}
-            activeOptions={{ exact: true }}
-          >
-            Verifikasi
-          </Link>
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
+          <NavLinks />
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-2">
           {ready && user ? (
             <>
               {role ? (
-                <Link
-                  to={dashboardPath(role)}
-                  className={navLink}
-                  activeProps={{ className: "text-foreground" }}
-                >
-                  {role === "admin" ? "Dasbor Admin" : "Sertifikat Saya"}
-                </Link>
+                <Button asChild size="sm">
+                  <Link to={dashboardPath(role)}>
+                    <LayoutDashboard className="size-4" />
+                    Dashboard
+                  </Link>
+                </Button>
               ) : null}
-              <span className="hidden max-w-40 truncate px-2 text-sm text-muted-foreground md:inline">
-                {fullName ?? user.email}
-              </span>
-              <Button variant="outline" size="sm" onClick={() => void signOut()}>
+              <Button variant="outline" size="sm" onClick={() => void signOut()} aria-label="Keluar">
                 <LogOut className="size-4" />
                 <span className="hidden sm:inline">Keluar</span>
-                <span className="sr-only sm:hidden">Keluar</span>
               </Button>
             </>
           ) : ready ? (
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="px-5">
               <Link to="/auth">Masuk</Link>
             </Button>
           ) : (
-            <span className="h-8 w-16" aria-hidden="true" />
+            <span className="h-8 w-20" aria-hidden="true" />
           )}
-        </nav>
+        </div>
       </div>
+      <nav
+        className="flex items-center justify-center gap-1 border-t border-border md:hidden"
+        aria-label="Navigasi utama"
+      >
+        <NavLinks />
+      </nav>
     </header>
   );
 }
