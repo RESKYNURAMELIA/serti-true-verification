@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Data and accounts live in Lovable Cloud. Signed-in pages sit under `src/routes/_authenticated/` and read/write with the browser client under row-level security; query definitions live in `src/lib/queries.ts`. Why: access is enforced by the database, not the page.
+- Roles (`admin`, `client`) live in `user_roles` and are checked with `has_role()`; the first account to sign up becomes admin. Why: the user asked for admin/client accounts without a separate admin setup step.
+- Public certificate lookup goes only through the `verify_certificate` database function (one number in, one certificate out), called from `src/lib/verify.functions.ts`. Why: signed-out visitors must never list certificates.
+- The status rule (revoked > expired > valid) exists in `getStatus()` and in the `record_verification` database function; change both together.
+- `src/hooks/use-auth.tsx` holds the app's only auth state subscriber. Why: several subscribers thrash the router and cache.
